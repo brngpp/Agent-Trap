@@ -1,0 +1,38 @@
+[Unit]
+Description=agent-trap - canary e labirinto per intrusi (difesa passiva)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Utente proprietario della cartella esca (deve poterla leggere per sorvegliarla con inotify)
+User=<UTENTE>
+ExecStart=/usr/local/bin/agent-trap serve
+EnvironmentFile=/etc/agent-trap/agent-trap.env
+StateDirectory=agent-trap
+Restart=always
+RestartSec=5
+
+# Limiti: la trappola non deve mai pesare sul server
+MemoryMax=32M
+CPUQuota=20%
+TasksMax=128
+
+# Hardening
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target
