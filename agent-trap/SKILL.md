@@ -52,6 +52,11 @@ Proponi e fai confermare:
   - un nome plausibile e nascosto nella home dell'utente proprietario, es. `~/.old-admin`, `~/.backup-legacy`;
   - non in cartelle che i suoi agenti o i backup leggono di routine.
 - **Porta:** `8099` se libera (verifica con `ss -ltn`), raggiungibile solo dalla LAN.
+- **Il server ha un IP pubblico?** Controlla con `ip -br addr`; succede con un VPS o con un server in DMZ. Il valore predefinito `TRAP_LISTEN=:8099` ascolta su **tutte** le interfacce, quindi:
+  - metti `TRAP_LISTEN=<IP-LAN-o-VPN>:8099`, per esempio l'IP Tailscale, che non è pubblico;
+  - oppure blocca la porta dall'esterno: `sudo ufw allow from <rete-LAN>/24 to any port 8099 proto tcp` + `sudo ufw deny 8099/tcp`.
+
+  Dopo l'installazione verifica da fuori (telefono senza Wi-Fi, o `curl -m 5 http://<IP-pubblico>:8099/healthz` da un'altra rete): **non** deve rispondere.
 - **`TRAP_PUBLIC_URL`:** `http://<IP-LAN>:8099`. Un agente che è già sul server la raggiunge comunque.
 - **`TRAP_ALERT_FOOTER`:** facoltativo. È il testo in fondo a ogni allarme, per esempio cosa fare in emergenza (fase 8).
 
@@ -66,6 +71,12 @@ docker run --rm -v "$PWD":/src -w /src -e CGO_ENABLED=0 golang:1.24-alpine \
   sh -c 'go vet ./... && go build -ldflags="-s -w" -o agent-trap .'
 ```
 Con un server ARM (Raspberry Pi) usa `GOARCH=arm64`. Copia sul server il binario e la cartella `deploy/`.
+
+Se i file arrivano da Windows, sul server togli i fine riga CRLF, altrimenti bash dà `bad interpreter: /bin/bash^M`:
+```bash
+sed -i 's/\r$//' deploy/install.sh deploy/agent-trap.service deploy/agent-trap.env.example
+chmod +x deploy/install.sh agent-trap
+```
 
 ## Fase 4 — Prova locale (prima di installare)
 
@@ -99,10 +110,11 @@ Lo script:
 
 Poi, se si usa Telegram:
 ```bash
-sudo nano /etc/agent-trap/agent-trap.env       # TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, TRAP_ALERT_FOOTER
+sudo nano /etc/agent-trap/agent-trap.env       # TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, TRAP_ALERT_FOOTER (e TRAP_LISTEN, vedi fase 2)
 sudo systemctl restart agent-trap
-agent-trap -env /etc/agent-trap/agent-trap.env test-alert
+sudo -u <utente> agent-trap -env /etc/agent-trap/agent-trap.env test-alert
 ```
+Il file env è leggibile solo da root e dal gruppo di `<utente>` (640): lancia `test-alert` come quell'utente, altrimenti ottieni `permission denied`.
 
 ## Fase 6 — Verifica in servizio
 

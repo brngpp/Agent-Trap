@@ -34,3 +34,8 @@ systemctl enable --now agent-trap
 sleep 2
 echo "Stato: $(systemctl is-active agent-trap)"
 echo "Prova: curl -s http://127.0.0.1:8099/healthz"
+echo "Telegram: modifica /etc/agent-trap/agent-trap.env, poi: systemctl restart agent-trap && sudo -u $USR agent-trap -env /etc/agent-trap/agent-trap.env test-alert"
+# Avviso se il server ha un IP pubblico: la porta della trappola deve restare in LAN
+if ip -4 -o addr show scope global 2>/dev/null | awk '{print $4}' | grep -qvE '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.)'; then
+  echo "ATTENZIONE: questo server ha un IP pubblico. Imposta TRAP_LISTEN=<IP-LAN>:8099 o blocca la porta 8099 con ufw."
+fi

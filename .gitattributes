@@ -1,2 +1,8 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+# Script e sorgenti vanno sul server Linux: sempre LF, anche se clonati su Windows
+*.sh text eol=lf
+*.go text eol=lf
+*.service text eol=lf
+*.example text eol=lf
+go.mod text eol=lf
